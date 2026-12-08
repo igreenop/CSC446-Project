@@ -1,0 +1,1 @@
+#runs scenarios with random number seeds and prints the tables
