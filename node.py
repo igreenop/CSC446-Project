@@ -1,6 +1,6 @@
 class Node:
 
-    def __init__(self, sim, num_servers, service_time, first_event):
+    def __init__(self, sim, num_servers, service_time, first_event, max_capacity = None):
         self.sim = sim
         self.num_servers = num_servers
         self.service_time = service_time
@@ -11,6 +11,7 @@ class Node:
         self.start_service_time = [0.0] * num_servers
         self.num_in_q = 0
         self.time_arrival = []
+        self.max_capacity = max_capacity
 
         self.num_custs_done = 0
         self.num_custs_delayed = 0
@@ -29,13 +30,16 @@ class Node:
         self.num_custs_delayed += 1
         self.sim.time_next_event[self.first_event + server] = self.sim.sim_time + self.service_time()
 
-    def arrive(self, job=None):
+    def arrive(self, job = None):
+        if self.max_capacity is not None and self.num_in_q >= self.max_capacity:
+            return False
         for server in range(self.num_servers):
             if self.status[server] == 0:
                 self.start_service(server, self.sim.sim_time, job)
-                return
+                return True
         self.num_in_q += 1
         self.time_arrival.append((self.sim.sim_time, job))
+        return True
 
     def depart(self, server):
         arrival_time, job = self.in_service[server]
