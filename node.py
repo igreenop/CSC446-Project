@@ -21,6 +21,20 @@ class Node:
         self.area_num_in_q = 0.0
         self.area_num_in_system = 0.0
         self.area_status = 0.0
+        self.stats_start = 0.0
+
+    def reset_stats(self):
+        self.num_custs_done = 0
+        self.num_custs_delayed = 0
+        self.total_of_delays = 0.0
+        self.total_service_time = 0.0
+        self.total_time_in_system = 0.0
+        self.area_num_in_q = 0.0
+        self.area_num_in_system = 0.0
+        self.area_status = 0.0
+
+        self.stats_start = self.sim.sim_time
+
 
     def start_service(self, server, arrival_time, job):
         self.status[server] = 1
@@ -63,15 +77,3 @@ class Node:
         self.area_num_in_q += self.num_in_q * time_since_last_event
         self.area_num_in_system += (self.num_in_q + num_busy) * time_since_last_event
         self.area_status += num_busy * time_since_last_event
-
-    def report(self):
-        t = self.sim.sim_time
-        return {
-            "avg_delay_in_q": self.total_of_delays / self.num_custs_delayed,
-            "avg_service_time": self.total_service_time / self.num_custs_done,
-            "avg_time_in_system": self.total_time_in_system / self.num_custs_done,
-            "avg_num_in_q": self.area_num_in_q / t,
-            "avg_num_in_system": self.area_num_in_system / t,
-            "utilization": self.area_status / (self.num_servers * t),
-            "throughput": self.num_custs_done / t,
-        }

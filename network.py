@@ -19,10 +19,10 @@ class Network(Engine):
         self.handlers = {1: self.arrive}
         event = 2
         for name, c in config.items():
-            node = Node(self, c["num_servers"], c["service_time"], event)
+            node = Node(self, c["num_servers"], c["service_time"], event, c.get("max_capacity"))
             self.nodes[name] = node
             for server in range(c["num_servers"]):
-                self.handlers[event] = (lambda n=name, s=server: self.depart(n, s))
+                self.handlers[event] = (lambda n = name, s = server: self.depart(n, s))
                 event += 1
 
         self.entry_node = next(iter(config))
@@ -31,8 +31,18 @@ class Network(Engine):
         self.total_time_in_system = 0.0
         self.area_num_in_system = 0.0
         self.times_in_system = []
+        self.stats_start = 0.0
 
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
+
+    def reset_stats(self):
+        self.num_departed = 0
+        self.total_time_in_system = 0.0
+        self.times_in_system = []
+        self.area_num_in_system = 0.0
+        self.stats_start = self.sim_time
+        for node in self.nodes.values():
+            node.reset_stats()
 
     def arrive(self):
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
@@ -68,11 +78,3 @@ class Network(Engine):
 
     def stop(self):
         return self.num_departed >= self.num_custs_required
-
-    def report(self):
-        self.results = {
-            "avg_time_in_system": self.total_time_in_system / self.num_departed,
-            "avg_num_in_system": self.area_num_in_system / self.sim_time,
-            "throughput": self.num_departed / self.sim_time,
-            "nodes": {name: node.report() for name, node in self.nodes.items()},
-        }
