@@ -21,6 +21,10 @@ class Node:
         self.area_num_in_q = 0.0
         self.area_num_in_system = 0.0
         self.area_status = 0.0
+        self.blocked = []
+        self.area_blocked = 0.0
+        self.num_arrival_attempts = 0
+        self.num_refused = 0
         self.stats_start = 0.0
 
     def reset_stats(self):
@@ -46,6 +50,7 @@ class Node:
 
     def arrive(self, job = None):
         if self.max_capacity is not None and self.num_in_q >= self.max_capacity:
+            self.num_refused += 1
             return False
         for server in range(self.num_servers):
             if self.status[server] == 0:
@@ -73,7 +78,9 @@ class Node:
         return job
 
     def update_time_avg_stats(self, time_since_last_event):
-        num_busy = sum(self.status)
+        busy = self.status.count(1)
+        blocked = self.status.count(2)
         self.area_num_in_q += self.num_in_q * time_since_last_event
-        self.area_num_in_system += (self.num_in_q + num_busy) * time_since_last_event
-        self.area_status += num_busy * time_since_last_event
+        self.area_num_in_system += (self.num_in_q + busy + blocked) * time_since_last_event
+        self.area_status += busy * time_since_last_event
+        self.area_blocked += blocked * time_since_last_event
