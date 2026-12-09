@@ -6,7 +6,7 @@ from distributions import nhpp_next_arrival
 
 class Network(Engine):
 
-    def __init__(self, config, lam, lam_max, num_custs_required):
+    def __init__(self, config, lam, lam_max, num_custs_required, end_time):
         self.config = config
         self.lam = lam
         self.lam_max = lam_max
@@ -32,6 +32,7 @@ class Network(Engine):
         self.area_num_in_system = 0.0
         self.times_in_system = []
         self.stats_start = 0.0
+        self.end_time = end_time
 
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
 
@@ -50,15 +51,21 @@ class Network(Engine):
         self.nodes[self.entry_node].arrive(self.sim_time)
 
     def depart(self, name, server):
-        arrival_time = self.nodes[name].depart(server)
-        next_node = self.route(name)
-        if next_node is None:
-            self.num_departed += 1
-            self.num_in_system -= 1
-            self.total_time_in_system += self.sim_time - arrival_time
-            self.times_in_system.append(self.sim_time - arrival_time)
+        node = self.nodes[name]
+        arrival_time, job = node.in_service[server]
+        next = self.route(name)
+        if next is None:
+            node.depart(server)
+        elif self.nodes[next].arrive(job):
+            node.depart(server)
         else:
-            self.nodes[next_node].arrive(arrival_time)
+            node.status[server] = 2 # blocked
+            self.time_next_event[node.first_event + server] = float('inf')
+            self.nodes[next].blocked.append((name, server))
+            return
+        if self.nodes[name].blocked: # newly freed slot
+            up, s = self.nodes[name].blocked.pop(0)
+            self.depart(up, s) # retry stuck sender
 
     def route(self, name):
         routes = self.config[name]["routes"]
@@ -77,4 +84,4 @@ class Network(Engine):
             node.update_time_avg_stats(self.time_since_last_event)
 
     def stop(self):
-        return self.num_departed >= self.num_custs_required
+        return self.sim_time >= self.end_time
