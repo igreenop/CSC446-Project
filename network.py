@@ -1,13 +1,15 @@
 import numpy as np
 from engine import Engine
 from node import Node
+from distributions import nhpp_next_arrival
 
 
 class Network(Engine):
 
-    def __init__(self, config, interarrival_time, num_custs_required):
+    def __init__(self, config, lam, lam_max, num_custs_required):
         self.config = config
-        self.interarrival_time = interarrival_time
+        self.lam = lam
+        self.lam_max = lam_max
         self.num_custs_required = num_custs_required
 
         num_events = 1 + sum(c["num_servers"] for c in config.values())
@@ -30,10 +32,10 @@ class Network(Engine):
         self.area_num_in_system = 0.0
         self.times_in_system = []
 
-        self.time_next_event[1] = self.sim_time + self.interarrival_time()
+        self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
 
     def arrive(self):
-        self.time_next_event[1] = self.sim_time + self.interarrival_time()
+        self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
         self.num_in_system += 1
         self.nodes[self.entry_node].arrive(self.sim_time)
 
