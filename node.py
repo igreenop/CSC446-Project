@@ -37,6 +37,10 @@ class Node:
         self.area_num_in_system = 0.0
         self.area_status = 0.0
 
+        self.area_blocked = 0.0
+        self.num_refused = 0
+        self.num_arrival_attempts = 0
+
         self.stats_start = self.sim.sim_time
 
 
