@@ -102,3 +102,11 @@ class Network(Engine):
 
     def stop(self):
         return self.sim_time >= self.end_time
+
+    def report(self):
+        self.results = {
+            "avg_time_in_system": self.total_time_in_system / self.num_departed,
+            "avg_num_in_system": self.area_num_in_system / self.sim_time,
+            "throughput": self.num_departed / self.sim_time,
+            "nodes": {name: node.report() for name, node in self.nodes.items()},
+        }
