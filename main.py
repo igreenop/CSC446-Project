@@ -3,7 +3,14 @@
 import sys
 import random
 from network import Network
+import numpy as np
 import distributions
+
+BASE_LAM = 0.6
+PEAK_LAM = 0.72
+WARMUP = 1000
+RUN = 48000
+END_TIME = WARMUP + RUN
 
 def build_config():
     '''service time dists: {log-norm:(mean,sd), exponential:(lam), triangular:(min,mode,max), 
@@ -22,6 +29,8 @@ def build_config():
 def run(seed, lam, lam_max, end_time, warmup):
     #so each rep has unique seed, by using it's unique replication number
     random.seed(seed)
+    np.random.seed(seed)
+
  
     net = Network(build_config(), lam, lam_max, end_time)
     net.main(warmup) #calls engine main
@@ -44,6 +53,12 @@ def print_report(net, seed):
           f"avg time in system={avg_time:.3f}, "
           f"avg number in system={net.area_num_in_system / t:.3f}")
 
+def lam(t):
+    x = (t - WARMUP) / RUN
+    if x < 0 or x > 1:
+        return BASE_LAM
+    else: return BASE_LAM + (PEAK_LAM - BASE_LAM) * np.sin(np.pi * x) ** 2
+
 def main():
 
     try:
@@ -52,16 +67,12 @@ def main():
         print("needs an single integer input, try: \"python main.py 5\" to get 5 replications")
         sys.exit(1)
     
-    end_time = 42000
-    lam = 0.65 #0.75 gets us to really near full util on n1 servers and causes time in system to balloon if increased
-    lam_max = lam
-    warmup = 1000 #set for whatever we get from welch's method, which conservatively is 1k
     seeds = []
     for x in range(1,num_reps + 1):
         seeds.append(x)
 
     for seed in seeds:
-        net = run(seed, lam, lam_max, end_time, warmup)
+        net = run(seed, lam, PEAK_LAM, END_TIME, WARMUP)
         print_report(net, seed)
 
 if __name__ == "__main__":

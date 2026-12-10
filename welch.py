@@ -1,7 +1,7 @@
 # Welch's method: prints time and smoothed avg number in system per window over all reps
 import numpy as np
 
-from main import run
+from main import run, lam, BASE_LAM
 
 
 def welch(series_list, w):
@@ -25,8 +25,8 @@ def welch(series_list, w):
 
 
 def main():
-    lam = 0.6 # MUST BE SAME lam as from main
-    lam_max = lam
+    welch_lam = lambda t: BASE_LAM
+    welch_lam_max = BASE_LAM
     end_time = 20000
     reps = 10
     window_len = 50.0  # must match Network.window_len under Welch tab in init
@@ -35,7 +35,7 @@ def main():
 
     series = []
     for seed in seeds:
-        series.append(run(seed, lam, lam_max, end_time, 0).window_series)
+        series.append(run(seed, welch_lam, welch_lam_max, end_time, 0).window_series)
     y = welch(series, w)
 
     print("  time   smoothed avg in system")

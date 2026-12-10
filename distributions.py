@@ -12,7 +12,7 @@ import random
 def nhpp_next_arrival(t, lam, lam_max):
     while True:
         t += np.random.exponential(1 / lam_max)
-        if np.random.uniform() <= lam / lam_max:
+        if np.random.uniform() <= lam(t) / lam_max:
             return t
 
 def log_norm(dist_vals):
@@ -38,10 +38,10 @@ def weibull(dist_vals):
 
 
 def erlang_k(dist_vals):
-    k, rate = dist_vals
+    k, mean = dist_vals
     total = 0
     for _ in range(k):
-        total += random.expovariate(rate)
+        total += random.expovariate(k / mean)
     return total
 
 
