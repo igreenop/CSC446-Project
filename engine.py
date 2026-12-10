@@ -12,11 +12,18 @@ class Engine:
         self.next_event_type = 0
         self.handlers = {}
 
-    def main(self):
+    def main(self, warmup= 0.0):
+        warmed = (warmup <= 0) #
+
         while not self.stop():
             self.timing()
             self.update_time_avg_stats()
             self.handlers[self.next_event_type]()
+
+            if not warmed and self.sim_time >= warmup: #once hit warmup time we reset the statistics back to baseline
+                self.reset_stats()
+                warmed = True
+
         self.report()
 
     def timing(self):

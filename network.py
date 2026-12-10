@@ -6,15 +6,14 @@ from distributions import nhpp_next_arrival
 
 class Network(Engine):
 
-    def __init__(self, config, lam, lam_max, num_custs_required, end_time):
+    def __init__(self, config, lam, lam_max, end_time):
         self.config = config
         self.lam = lam
         self.lam_max = lam_max
-        self.num_custs_required = num_custs_required
 
         num_events = 1 + sum(c["num_servers"] for c in config.values())
         super().__init__(num_events)
-
+ 
         self.nodes = {}
         self.handlers = {1: self.arrive}
         event = 2
@@ -33,6 +32,12 @@ class Network(Engine):
         self.times_in_system = []
         self.stats_start = 0.0
         self.end_time = end_time
+
+        self.window_len = 50.0  # Below is for Welch
+        self.next_window_end = self.window_len
+        self._area_total = 0.0
+        self._area_prev = 0.0
+        self.window_series = []
 
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
 
@@ -56,6 +61,9 @@ class Network(Engine):
         next = self.route(name)
         if next is None:
             node.depart(server)
+            self.num_in_system -= 1 #added depart stat updates
+            self.num_departed += 1
+            self.total_time_in_system += self.sim_time - job
         elif self.nodes[next].arrive(job):
             node.depart(server)
         else:
@@ -69,6 +77,8 @@ class Network(Engine):
 
     def route(self, name):
         routes = self.config[name]["routes"]
+        if routes is None: #added for node 8, the sink
+            return None
         u = np.random.uniform(0, 1)
         cumulative = 0.0
         for next_node, p in routes:
@@ -80,6 +90,13 @@ class Network(Engine):
     def update_time_avg_stats(self):
         super().update_time_avg_stats()
         self.area_num_in_system += self.num_in_system * self.time_since_last_event
+
+        self._area_total += self.num_in_system * self.time_since_last_event #welch stats that dont reset from warmup
+        while self.sim_time >= self.next_window_end:
+            self.window_series.append((self._area_total - self._area_prev) / self.window_len)
+            self._area_prev = self._area_total
+            self.next_window_end += self.window_len
+
         for node in self.nodes.values():
             node.update_time_avg_stats(self.time_since_last_event)
 

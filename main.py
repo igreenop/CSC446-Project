@@ -1,53 +1,69 @@
 #runs scenarios with random number seeds and prints the tables
 
+import sys
+import random
 from network import Network
 import distributions
 
+def build_config():
+    '''service time dists: {log-norm:(mean,sd), exponential:(lam), triangular:(min,mode,max), 
+                            weibull:(a,b), Erlang-k:(shape, service-rate), gamma:(a, b), uniform:(a,b)}'''
+    config_dict = {"n1":{"routes": [("n2",1)],              "num_servers": 3, "service_time": lambda: distributions.log_norm((4,1.2))     },
+                   "n2":{"routes": [("n3",0.9),("n6",0.1)], "num_servers": 2, "service_time": lambda: distributions.exponential((0.5,))    },
+                   "n3":{"routes": [("n4",0.6),("n5",0.4)], "num_servers": 4, "service_time": lambda: distributions.triangular((1,2,4)),  "max_capacity": 15},
+                   "n4":{"routes": [("n7",1),],             "num_servers": 5, "service_time": lambda: distributions.weibull((1.5,6))      },
+                   "n5":{"routes": [("n7",1),],             "num_servers": 3, "service_time": lambda: distributions.erlang_k((3,8))       },
+                   "n6":{"routes": [("n7",1),],             "num_servers": 1, "service_time": lambda: distributions.gamma((2,5))          },
+                   "n7":{"routes": [("n8",1),],             "num_servers": 4, "service_time": lambda: distributions.uniform((2,5))        },
+                   "n8":{"routes": None,                    "num_servers": 1, "service_time": lambda: 0}}
+    return config_dict
+
+
+def run(seed, lam, lam_max, end_time, warmup):
+    #so each rep has unique seed, by using it's unique replication number
+    random.seed(seed)
+ 
+    net = Network(build_config(), lam, lam_max, end_time)
+    net.main(warmup) #calls engine main
+    return net
+
+
+def print_report(net, seed):
+    t = net.sim_time - net.stats_start
+    print(f"\n=== seed {seed} | sim time {net.sim_time:,.1f} ===")
+    print(f"{'node':<6}{'done':>10}{'avg delay':>12}{'avg in Q':>11}{'avg in sys':>12}{'util':>8}{'refused':>9}")
+    for name, n in net.nodes.items():
+        avg_delay = n.total_of_delays / n.num_custs_delayed if n.num_custs_delayed else 0.0
+        avg_q = n.area_num_in_q / t
+        avg_sys = n.area_num_in_system / t
+        util = n.area_status / (n.num_servers * t)
+        print(f"{name:<6}{n.num_custs_done:>10}{avg_delay:>12.3f}{avg_q:>11.3f}{avg_sys:>12.3f}{util:>8.3f}{n.num_refused:>9}")
+ 
+    avg_time = net.total_time_in_system / net.num_departed if net.num_departed else 0.0
+    print(f"network: departed={net.num_departed}, "
+          f"avg time in system={avg_time:.3f}, "
+          f"avg number in system={net.area_num_in_system / t:.3f}")
 
 def main():
-    start_time, cur_time, end_time = 0,0,84000000
 
-    #service time dists: {log-norm:(mean,sd), exponential:(lam), triangular:(min,mode,max), 
-    #                    weibull:(a,b), Erlang-k:(shape, service-rate), gamma:(a, b), uniform:(a,b)}
-    config_dict = {"n1":{"routes": [("n2",1)],              "num_servers": 3, "dist": "log-norm",    "dist_vals": (4,1.2)},
-                   "n2":{"routes": [("n3",0.9),("n6",0.1)], "num_servers": 2, "dist": "exponential", "dist_vals": (0.5)  },
-                   "n3":{"routes": [("n4",0.6),("n5",0.4)], "num_servers": 4, "dist": "triangular",  "dist_vals": (1,2,4), "max_capacity": 15},
-                   "n4":{"routes": [("n7",1),],             "num_servers": 5, "dist": "weibull",     "dist_vals": (1.5,6)},
-                   "n5":{"routes": [("n7",1),],             "num_servers": 3, "dist": "erlang-k",    "dist_vals": (3,8)  },
-                   "n6":{"routes": [("n7",1),],             "num_servers": 1, "dist": "gamma",       "dist_vals": (2,5)  },
-                   "n7":{"routes": [("n8",1),],             "num_servers": 4, "dist": "uniform",     "dist_vals": (2,5)  },
-                   "n8":{"routes": None,                    "num_servers": 1, "dist": None,          "dist_vals": None   }}
-    lam = 1
-    lam_max = 2
-    Network thing = Network(config_dict["n1"], lam, lam_max, num_custs_required, end_time)
+    try:
+        num_reps = int(sys.argv[1])
+    except (IndexError, ValueError):
+        print("needs an single integer input, try: \"python main.py 5\" to get 5 replications")
+        sys.exit(1)
+    
+    end_time = 42000
+    lam = 0.65 #0.75 gets us to really near full util on n1 servers and causes time in system to balloon if increased
+    lam_max = lam
+    warmup = 1000 #set for whatever we get from welch's method, which conservatively is 1k
+    seeds = []
+    for x in range(1,num_reps + 1):
+        seeds.append(x)
 
-    generate_CRN_arrivals = distributions.generator_trio_CRN(lam) #returns a tuple of 3 CRNs
+    for seed in seeds:
+        net = run(seed, lam, lam_max, end_time, warmup)
+        print_report(net, seed)
 
-    while (cur_time < end_time):
-        #main loop? or diff while condition if we do same as assignments where time is controlled by hte generators and theres a next event thingy
-        arrivals = next(generate_CRN_arrivals)
-        future_event_list.append(arrivals[0],arrivals[1],arrivals[2])
-        service_time = 0
+if __name__ == "__main__":
+    main()
 
-
-
-        match c["dist"]: #have all in same file as to have one place to change seed
-            case "log-norm":
-                service_time = distributions.log_norm(c["dist_vals"])
-            case "exponential":
-                service_time = distributions.exponential(c["dist_vals"])
-            case "triangular":
-                service_time = distributions.triangular(c["dist_vals"])
-            case "weibull":
-                service_time = distributions.weibull(c["dist_vals"])
-            case "erlang-k":
-                service_time = distributions.erlang_k(c["dist_vals"])
-            case "gamma":
-                service_time = distributions.gamma(c["dist_vals"])
-            case "uniform":
-                service_time = distributions.uniform(c["dist_vals"])
-            case None:
-                xyz
- where time is controlled by hte generators and theres a next event thingy
-        arrivals = next(generate_CRNs)
-        future_event_list.append(arrivals[0],arrivals[1],arrivals[2])

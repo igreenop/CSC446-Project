@@ -3,9 +3,6 @@ import numpy as np
 import math
 import random
 
-seed = 42
-random.seed(seed)
-
 #---------------------------------Need to create streams here for each type of distribution here, to make it so theyre CRN
 
 
@@ -15,7 +12,7 @@ random.seed(seed)
 def nhpp_next_arrival(t, lam, lam_max):
     while True:
         t += np.random.exponential(1 / lam_max)
-        if np.random.uniform() <= lam(t) / lam_max:
+        if np.random.uniform() <= lam / lam_max:
             return t
 
 def log_norm(dist_vals):
