@@ -64,16 +64,20 @@ class Network(Engine):
             self.num_in_system -= 1 #added depart stat updates
             self.num_departed += 1
             self.total_time_in_system += self.sim_time - job
+            self.times_in_system.append(self.sim_time - job)
         elif self.nodes[next].arrive(job):
             node.depart(server)
         else:
             node.status[server] = 2 # blocked
             self.time_next_event[node.first_event + server] = float('inf')
-            self.nodes[next].blocked.append((name, server))
+            self.nodes[next].blocked.append((name, server, next))
             return
         if self.nodes[name].blocked: # newly freed slot
-            up, s = self.nodes[name].blocked.pop(0)
-            self.depart(up, s) # retry stuck sender
+            up, s, dest = self.nodes[name].blocked.pop(0)
+            up_node = self.nodes[up]
+            _, up_job = up_node.in_service[s]
+            self.nodes[dest].arrive(up_job)
+            up_node.depart(s) # retry stuck sender
 
     def route(self, name):
         routes = self.config[name]["routes"]
@@ -102,11 +106,3 @@ class Network(Engine):
 
     def stop(self):
         return self.sim_time >= self.end_time
-
-    def report(self):
-        self.results = {
-            "avg_time_in_system": self.total_time_in_system / self.num_departed,
-            "avg_num_in_system": self.area_num_in_system / self.sim_time,
-            "throughput": self.num_departed / self.sim_time,
-            "nodes": {name: node.report() for name, node in self.nodes.items()},
-        }

@@ -53,6 +53,7 @@ class Node:
         self.sim.time_next_event[self.first_event + server] = self.sim.sim_time + self.service_time()
 
     def arrive(self, job = None):
+        self.num_arrival_attempts += 1
         if self.max_capacity is not None and self.num_in_q >= self.max_capacity:
             self.num_refused += 1
             return False
@@ -89,15 +90,3 @@ class Node:
         self.area_status += busy * time_since_last_event
         self.area_blocked += blocked * time_since_last_event
 
-
-    def report(self):
-        t = self.sim.sim_time
-        return {
-            "avg_delay_in_q": self.total_of_delays / self.num_custs_delayed,
-            "avg_service_time": self.total_service_time / self.num_custs_done,
-            "avg_time_in_system": self.total_time_in_system / self.num_custs_done,
-            "avg_num_in_q": self.area_num_in_q / t,
-            "avg_num_in_system": self.area_num_in_system / t,
-            "utilization": self.area_status / (self.num_servers * t),
-            "throughput": self.num_custs_done / t,
-        }
