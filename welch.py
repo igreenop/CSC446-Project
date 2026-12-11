@@ -3,7 +3,7 @@ import numpy as np
 
 from main import run, lam, BASE_LAM
 
-
+#welch method for finding warm-up period
 def welch(series_list, w):
     """Average across replications, then smooth with a centred moving average of radius w."""
     # Gets a list of lists, each list inside the list holds the average num in system in a certain window
@@ -24,6 +24,7 @@ def welch(series_list, w):
     return np.array(out)
 
 
+#run reps at constant lambda, print smoothed window
 def main():
     welch_lam = lambda t: BASE_LAM
     welch_lam_max = BASE_LAM

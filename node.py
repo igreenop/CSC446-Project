@@ -31,6 +31,7 @@ class Node:
         self.num_refused = 0
         self.stats_start = 0.0
 
+    #resets stats after warmup/runs
     def reset_stats(self):
         self.num_custs_done = 0
         self.num_custs_delayed = 0
@@ -48,6 +49,7 @@ class Node:
         self.stats_start = self.sim.sim_time
 
 
+    #puts a job onto queue, schedule based on delay and arrival time
     def start_service(self, server, arrival_time, job):
         self.status[server] = 1
         self.in_service[server] = (arrival_time, job)
@@ -56,6 +58,7 @@ class Node:
         self.num_custs_delayed += 1
         self.sim.time_next_event[self.first_event + server] = self.sim.sim_time + self.service_time()
 
+    #accepts a job into a queue, false if blocked
     def arrive(self, job = None):
         self.num_arrival_attempts += 1
         if self.max_capacity is not None and self.num_in_q >= self.max_capacity:
@@ -86,6 +89,7 @@ class Node:
 
         return job
 
+    #add area under queue length + num in node + blocked
     def update_time_avg_stats(self, time_since_last_event):
         busy = self.status.count(1)
         blocked = self.status.count(2)

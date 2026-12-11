@@ -45,6 +45,7 @@ class Network(Engine):
 
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
 
+    #resets stats after warmup/runs
     def reset_stats(self):
         self.num_departed = 0
         self.total_time_in_system = 0.0
@@ -54,11 +55,13 @@ class Network(Engine):
         for node in self.nodes.values():
             node.reset_stats()
 
+    #nhpp arrival into entry node
     def arrive(self):
         self.time_next_event[1] = nhpp_next_arrival(self.sim_time, self.lam, self.lam_max)
         self.num_in_system += 1
         self.nodes[self.entry_node].arrive(self.sim_time)
 
+    #server finishes, pass or block to next node
     def depart(self, name, server):
         node = self.nodes[name]
         arrival_time, job = node.in_service[server]
@@ -83,6 +86,7 @@ class Network(Engine):
             self.nodes[dest].arrive(up_job)
             up_node.depart(s) # retry stuck sender
 
+    #pick next node from probabilities
     def route(self, name):
         routes = self.config[name]["routes"]
         if routes is None: #added for node 8, the sink
@@ -95,6 +99,7 @@ class Network(Engine):
                 return next_node
         return routes[-1][0]
 
+    #update network/node time avgs and welch window
     def update_time_avg_stats(self):
         super().update_time_avg_stats()
         self.area_num_in_system += self.num_in_system * self.time_since_last_event
@@ -109,5 +114,6 @@ class Network(Engine):
         for node in self.nodes.values():
             node.update_time_avg_stats(self.time_since_last_event)
 
+    #stops based on time instead of packets
     def stop(self):
         return self.sim_time >= self.end_time

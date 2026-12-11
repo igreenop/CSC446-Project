@@ -20,6 +20,7 @@ def nhpp_next_arrival(t, lam, lam_max):
         if np.random.uniform() <= lam(t) / lam_max:
             return t
 
+#logonormal varaite with rate
 def log_norm(dist_vals):
     mean, sd = dist_vals
     sigma2 = math.log(1 + sd**2 / mean**2)
@@ -27,21 +28,25 @@ def log_norm(dist_vals):
     return random.lognormvariate(mu, math.sqrt(sigma2))
 
 
+#exponential variate
 def exponential(dist_vals):
     lam = dist_vals[0]
     return random.expovariate(lam)
 
 
+#triangular variate
 def triangular(dist_vals):
     lo, mode, hi = dist_vals
     return random.triangular(lo, hi, mode)
 
 
+#weibull variate
 def weibull(dist_vals):
     shape, scale = dist_vals
     return random.weibullvariate(scale, shape)
 
 
+#erlang k varaite
 def erlang_k(dist_vals):
     k, mean = dist_vals
     total = 0
@@ -50,11 +55,13 @@ def erlang_k(dist_vals):
     return total
 
 
+#gamma variate
 def gamma(dist_vals):
     shape, scale = dist_vals
     return random.gammavariate(shape, scale)
 
 
+#uniform variate
 def uniform(dist_vals):
     a, b = dist_vals
     return random.uniform(a, b)

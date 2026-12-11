@@ -1,7 +1,6 @@
 import numpy as np
 '''
 written by Ian Green
-basic event timer loop - mostly copied from prior assignments
 '''
 
 class Engine:
@@ -15,6 +14,7 @@ class Engine:
         self.next_event_type = 0
         self.handlers = {}
 
+    #run all events untill stop(), restarts stats once sim_time passes
     def main(self, warmup= 0.0):
         warmed = (warmup <= 0) #
 
@@ -29,6 +29,7 @@ class Engine:
 
         self.report()
 
+    #advance sim_time to earliest event
     def timing(self):
         self.min_time_next_event = float('inf')
         self.next_event_type = 0
@@ -43,15 +44,19 @@ class Engine:
 
         self.sim_time = self.min_time_next_event
 
+    #record time since last event
     def update_time_avg_stats(self):
         self.time_since_last_event = self.sim_time - self.time_last_event
         self.time_last_event = self.sim_time
 
+    #stops
     def stop(self):
         return False
 
+    #overridden in network
     def report(self):
         pass
 
+    #variate with mean
     def expon(self, mean):
         return -mean * np.log(np.random.uniform(0, 1))

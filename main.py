@@ -16,6 +16,7 @@ WARMUP = 500
 RUN = 48000
 END_TIME = WARMUP + RUN
 
+#node configuration (name, routes, num servers, distribution, capacity for node 3)
 def build_config():
     '''service time dists: {log-norm:(mean,sd), exponential:(lam), triangular:(min,mode,max), 
                             weibull:(a,b), Erlang-k:(shape, service-rate), gamma:(a, b), uniform:(a,b)}'''
@@ -30,6 +31,7 @@ def build_config():
     return config_dict
 
 
+#seed rngs, build network and run one replication
 def run(seed, lam, lam_max, end_time, warmup):
     #so each rep has unique seed, by using it's unique replication number
     random.seed(seed)
@@ -41,6 +43,7 @@ def run(seed, lam, lam_max, end_time, warmup):
     return net
 
 
+#print node and network stats, return the stats as a dict
 def print_report(net, seed):
     stats = {}
     t = net.sim_time - net.stats_start
@@ -80,6 +83,7 @@ def print_report(net, seed):
 import numpy as np
 
 #written by Ian Green
+#prints 95% confidence interval for stats from report
 def print_CI(run_stats):
     n = len(run_stats)
     t_crit = 2.365  # t(0.975, 7)
@@ -92,12 +96,14 @@ def print_CI(run_stats):
 
      
 #written by Ian Green
+#nhpp rate
 def lam(t):
     x = (t - WARMUP) / RUN
     if x < 0 or x > 1:
         return BASE_LAM
     else: return BASE_LAM + (PEAK_LAM - BASE_LAM) * np.sin(np.pi * x) ** 2
 
+#run 8 replications, print report and CI
 def main():
 
     try:
