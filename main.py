@@ -1,10 +1,14 @@
-#runs scenarios with random number seeds and prints the tables
+#runs scenarios with randlambda_report * Wom number seeds and prints the tables
 
 import sys
 import random
 from network import Network
 import numpy as np
 import distributions
+
+'''
+written by Antonio Vallarta
+'''
 
 BASE_LAM = 0.6
 PEAK_LAM = 0.72
@@ -75,6 +79,7 @@ def print_report(net, seed):
 
 import numpy as np
 
+#written by Ian Green
 def print_CI(run_stats):
     n = len(run_stats)
     t_crit = 2.365  # t(0.975, 7)
@@ -86,8 +91,7 @@ def print_CI(run_stats):
         print(f"{key:<16}[{mean - half:.4f}, {mean + half:.4f}]")
 
      
-    
-
+#written by Ian Green
 def lam(t):
     x = (t - WARMUP) / RUN
     if x < 0 or x > 1:

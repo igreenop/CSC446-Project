@@ -3,6 +3,11 @@ import numpy as np
 import math
 import random
 
+
+'''
+Written by Antonio Vallarta
+'''
+
 #---------------------------------Need to create streams here for each type of distribution here, to make it so theyre CRN
 
 

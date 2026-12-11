@@ -1,4 +1,8 @@
 class Node:
+    '''
+    written by Ian Green
+    simple node structure, keeps track of stats per node, and tracks if the node has been blocked (node 3 specific)
+    '''
 
     def __init__(self, sim, num_servers, service_time, first_event, max_capacity = None):
         self.sim = sim

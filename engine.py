@@ -1,5 +1,8 @@
 import numpy as np
-
+'''
+written by Ian Green
+basic event timer loop - mostly copied from prior assignments
+'''
 
 class Engine:
 

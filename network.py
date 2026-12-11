@@ -3,6 +3,10 @@ from engine import Engine
 from node import Node
 from distributions import nhpp_next_arrival
 
+'''
+written by Ian Green
+'''
+
 
 class Network(Engine):
 
@@ -95,6 +99,7 @@ class Network(Engine):
         super().update_time_avg_stats()
         self.area_num_in_system += self.num_in_system * self.time_since_last_event
 
+        #Written by Antonio Vallarta
         self._area_total += self.num_in_system * self.time_since_last_event #welch stats that dont reset from warmup
         while self.sim_time >= self.next_window_end:
             self.window_series.append((self._area_total - self._area_prev) / self.window_len)
