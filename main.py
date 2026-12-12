@@ -70,8 +70,8 @@ def print_report(net, seed):
  
     avg_time = net.total_time_in_system / net.num_departed if net.num_departed else 0.0
     print(f"network: departed={net.num_departed}, "
-          f"avg time in system={np.percentile(net.times_in_system, 99):.3f}, "
-          f"99th percentile latency={avg_time:.3f}, "
+          f"avg time in system={avg_time:.3f}, "
+          f"99th percentile latency={np.percentile(net.times_in_system, 99):.3f}, "
           f"avg number in system={net.area_num_in_system / t:.3f}, "
           f"throughput={net.num_departed / t:.3f}")
 
